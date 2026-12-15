@@ -3,15 +3,19 @@
     if (window.repeat_one_plugin) return;
     window.repeat_one_plugin = true;
 
+    function note(t) { try { Lampa.Noty.show(t, 6000); } catch (e) {} }
+
+    // сработает, даже если start() не дойдёт до выполнения
+    setTimeout(function () { note('repeat: файл выполнен'); }, 4000);
+
     var last = null, ended = false;
 
     function on() {
         try { return Lampa.Storage.field('repeat_one') === true; } catch (e) { return false; }
     }
-    function note(t) { try { Lampa.Noty.show(t, 6000); } catch (e) {} }
 
     function start() {
-                try {
+        try {
             Lampa.SettingsApi.addComponent({
                 component: 'repeat_one_cmp',
                 name: 'Повтор видео',
@@ -20,10 +24,7 @@
             Lampa.SettingsApi.addParam({
                 component: 'repeat_one_cmp',
                 param: { name: 'repeat_one', type: 'trigger', default: false },
-                field: {
-                    name: 'Повтор видео',
-                    description: 'Запускать текущее видео заново по окончании'
-                }
+                field: { name: 'Повтор видео', description: 'Запускать текущее видео заново по окончании' }
             });
         } catch (e) { note('repeat: настройка не добавилась'); }
 
