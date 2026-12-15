@@ -14,6 +14,18 @@
         return !!Lampa.Storage.field(SETTING_KEY);
     }
 
+    function isMovieOrSeries(data) {
+        var movie = data && data.movie;
+
+        if (!movie) return false;
+
+        var type = String(movie.type || movie.media_type || '').toLowerCase();
+
+        return type === 'movie' ||
+               type === 'tv' ||
+               type === 'series';
+    }
+
     function applyRepeat() {
         if (activeVideo) {
             activeVideo.loop = isEnabled();
@@ -21,14 +33,12 @@
     }
 
     function init() {
-        // Раздел настроек
         Lampa.SettingsApi.addComponent({
             component: PLUGIN_ID,
             name: 'Повтор видео',
-            icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h11V4l4 4-4 4V9H7a3 3 0 0 0-3 3v1H2v-1a5 5 0 0 1 5-5zm10 10H6v3l-4-4 4-4v3h11a3 3 0 0 0 3-3v-1h2v1a5 5 0 0 1-5 5z"/></svg>'
+            icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h11V4l4 4-4 4V9H7a3 3 0 0 0-3 3v1H2v-1a5 5 0 0 1 5-5zm10 10H6v3l-4-4 4-4v3h11a5 5 0 0 0 5-5v-1h-2v1a3 3 0 0 1-3 3z"/></svg>'
         });
 
-        // Переключатель
         Lampa.SettingsApi.addParam({
             component: PLUGIN_ID,
             param: {
@@ -38,15 +48,13 @@
             },
             field: {
                 name: 'Повторять активное видео',
-                description: 'Автоматически начинать воспроизведение заново после окончания.'
+                description: 'Повторять фильмы и серии после завершения.'
             },
-            onChange: function () {
-                applyRepeat();
-            }
+            onChange: applyRepeat
         });
 
-        // Запуск плеера
-        Lampa.Player.listener.follow('start', function () {
+        Lampa.Player.listener.follow('start', function (data) {
+            if (!isMovieOrSeries(data)) return;
 
             function onReady() {
                 activeVideo = Lampa.PlayerVideo.video;
