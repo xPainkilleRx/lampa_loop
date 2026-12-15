@@ -11,11 +11,19 @@
     function note(t) { try { Lampa.Noty.show(t, 6000); } catch (e) {} }
 
     function start() {
-        try {
+                try {
+            Lampa.SettingsApi.addComponent({
+                component: 'repeat_one_cmp',
+                name: 'Повтор видео',
+                icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>'
+            });
             Lampa.SettingsApi.addParam({
-                component: 'player',
+                component: 'repeat_one_cmp',
                 param: { name: 'repeat_one', type: 'trigger', default: false },
-                field: { name: 'Повтор видео', description: 'Запускать текущее видео заново по окончании' }
+                field: {
+                    name: 'Повтор видео',
+                    description: 'Запускать текущее видео заново по окончании'
+                }
             });
         } catch (e) { note('repeat: настройка не добавилась'); }
 
