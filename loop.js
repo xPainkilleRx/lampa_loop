@@ -5,15 +5,19 @@
 
     var KEY = 'repeat_one';
     var lastToggle = 0;
+    var state = false;
 
-    function on() { return Lampa.Storage.get(KEY, 'false') === 'true'; }
+    try {
+        var saved = Lampa.Storage.get(KEY, 'false');
+        state = (saved === true || saved === 'true');
+    } catch (e) {}
 
     function applyLoop() {
         var v = document.querySelector('video');
-        if (v) v.loop = on();
+        if (v) v.loop = state;
     }
 
-    function paint(btn) { btn.css('opacity', on() ? '1' : '0.4'); }
+    function paint(btn) { btn.css('opacity', state ? '1' : '0.4'); }
 
     function addButton() {
         var panel = $('.player-panel');
@@ -33,7 +37,8 @@
             var now = Date.now();
             if (now - lastToggle < 400) return;
             lastToggle = now;
-            Lampa.Storage.set(KEY, on() ? 'false' : 'true');
+            state = !state;
+            try { Lampa.Storage.set(KEY, state ? 'true' : 'false'); } catch (e) {}
             paint(btn);
             applyLoop();
         });
