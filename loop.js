@@ -2,79 +2,110 @@
 (function () {
     'use strict';
 
-    var PLUGIN_ID = 'video_repeat';
-    var SETTING_KEY = 'video_repeat_enabled';
+    var PLUGIN = 'video_repeat';
+    var KEY = 'video_repeat_enabled';
 
-    if (window.video_repeat_plugin) return;
-    window.video_repeat_plugin = true;
+    if (window.plugin_video_repeat_ready) return;
+    window.plugin_video_repeat_ready = true;
 
-    var activeVideo = null;
+    var currentVideo = null;
+    var originalLoop = false;
+    var isTarget = false;
 
-    function isEnabled() {
-        return !!Lampa.Storage.field(SETTING_KEY);
+    function enabled() {
+        return Lampa.Storage.field(KEY) === true;
     }
 
-    function isMovieOrSeries(data) {
-        var movie = data && data.movie;
+    // Определяем фильмы и сериалы
+    function isMovie(data) {
+        if (!data || !data.movie) return false;
 
-        if (!movie) return false;
-
+        var movie = data.movie;
         var type = String(movie.type || movie.media_type || '').toLowerCase();
 
-        return type === 'movie' ||
-               type === 'tv' ||
-               type === 'series';
+        if (!type) return true;
+
+        return ['movie', 'tv', 'series'].indexOf(type) !== -1;
     }
 
-    function applyRepeat() {
-        if (activeVideo) {
-            activeVideo.loop = isEnabled();
+    // Применяем настройку
+    function apply() {
+        if (currentVideo) {
+            currentVideo.loop = enabled() ? true : originalLoop;
         }
     }
 
-    function init() {
+    // Регистрация настроек
+    function initSettings() {
         Lampa.SettingsApi.addComponent({
-    component: 'video_repeat',
-    name: 'Повтор видео',
-    icon: '',
-    after: 'player'
+            component: PLUGIN,
+            name: 'Повтор видео',
+            icon: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h11V4l4 4-4 4V9H7a3 3 0 0 0-3 3v1H2v-1a5 5 0 0 1 5-5zm10 10H6v3l-4-4 4-4v3h11a5 5 0 0 0 5-5v-1h2v1a5 5 0 0 1-5 5z"/></svg>',
+            after: 'player'
         });
 
         Lampa.SettingsApi.addParam({
-            component: PLUGIN_ID,
+            component: PLUGIN,
             param: {
-                name: SETTING_KEY,
+                name: KEY,
                 type: 'trigger',
                 default: false
             },
             field: {
                 name: 'Повторять активное видео',
-                description: 'Повторять фильмы и серии после завершения.'
+                description: 'Повторять фильм или серию после завершения.'
             },
-            onChange: applyRepeat
-        });
-
-        Lampa.Player.listener.follow('start', function (data) {
-            if (!isMovieOrSeries(data)) return;
-
-            function onReady() {
-                activeVideo = Lampa.PlayerVideo.video;
-                applyRepeat();
+            onChange: function () {
+                apply();
             }
-
-            function onDestroy() {
-                if (activeVideo) {
-                    activeVideo.loop = false;
-                    activeVideo = null;
-                }
-
-                Lampa.Player.listener.remove('ready', onReady);
-                Lampa.Player.listener.remove('destroy', onDestroy);
-            }
-
-            Lampa.Player.listener.follow('ready', onReady);
-            Lampa.Player.listener.follow('destroy', onDestroy);
         });
+    }
+
+    // Событие запуска плеера
+    function onStart(data) {
+        if (!isMovie(data)) {
+            isTarget = false;
+            return;
+        }
+
+        isTarget = true;
+    }
+
+    // Видео готово
+    function onReady() {
+        if (!isTarget) return;
+
+        var video = Lampa.PlayerVideo.video;
+
+        if (!video) return;
+
+        currentVideo = video;
+        originalLoop = video.loop;
+
+        apply();
+    }
+
+    // Закрытие плеера
+    function onDestroy() {
+        if (currentVideo) {
+            currentVideo.loop = originalLoop;
+        }
+
+        currentVideo = null;
+        originalLoop = false;
+        isTarget = false;
+    }
+
+    function init() {
+        if (!Lampa.SettingsApi ||
+            !Lampa.Player ||
+            !Lampa.PlayerVideo) return;
+
+        initSettings();
+
+        Lampa.Player.listener.follow('start', onStart);
+        Lampa.Player.listener.follow('ready', onReady);
+        Lampa.Player.listener.follow('destroy', onDestroy);
     }
 
     if (window.appready) {
